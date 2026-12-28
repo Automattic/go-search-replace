@@ -434,6 +434,18 @@ func TestFixLinePHPSerializePHPTInspiredCases(t *testing.T) {
 			},
 		},
 		{
+			testName:     "serialized array inside string repairs both lengths",
+			in:           []byte(`a:1:{s:4:\"test\";s:44:\"a:1:{s:3:\"url\";s:20:\"https://example.org/\";}\";}`),
+			out:          []byte(`a:1:{s:4:\"test\";s:41:\"a:1:{s:3:\"url\";s:17:\"https://test.com/\";}\";}`),
+			replacements: []*Replacement{{From: []byte("example.org"), To: []byte("test.com")}},
+		},
+		{
+			testName:     "outer length includes the extra digit in the inner length",
+			in:           []byte(`s:26:\"a:1:{i:0;s:9:\"example.x\";}\";`),
+			out:          []byte(`s:28:\"a:1:{i:0;s:10:\"example.xy\";}\";`),
+			replacements: []*Replacement{{From: []byte(".x"), To: []byte(".xy")}},
+		},
+		{
 			testName: "php serialize-looking literal content stays inside outer string",
 			in:       []byte(`s:24:\"prefix s:3:\"old\"; suffix\";`),
 			out:      []byte(`s:26:\"prefix s:3:\"newer\"; suffix\";`),

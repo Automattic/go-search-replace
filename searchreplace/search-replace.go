@@ -30,12 +30,15 @@ type SerializedReplaceResult struct {
 }
 
 func FixLine(line *[]byte, replacements []*Replacement) *[]byte {
-	linePart := *line
+	*line = fixLine(*line, replacements, true)
+	return line
+}
 
+func fixLine(linePart []byte, replacements []*Replacement, allowNestedArray bool) []byte {
 	var rebuiltLine []byte
 
 	for len(linePart) > 0 {
-		result, err := fixLineWithSerializedData(linePart, replacements)
+		result, err := fixLineWithSerializedData(linePart, replacements, allowNestedArray)
 		if err != nil {
 			malformedPart, post := recoverFromSerializedParseError(linePart, replacements)
 			rebuiltLine = append(rebuiltLine, malformedPart...)
@@ -47,9 +50,7 @@ func FixLine(line *[]byte, replacements []*Replacement) *[]byte {
 		linePart = result.Post
 	}
 
-	*line = rebuiltLine
-
-	return line
+	return rebuiltLine
 }
 
 func replaceByPart(part []byte, replacements []*Replacement) []byte {
@@ -59,6 +60,7 @@ func replaceByPart(part []byte, replacements []*Replacement) []byte {
 	return part
 }
 
+var serializedArrayPrefixRegexp = regexp.MustCompile(`^a:\d+:{`)
 var serializedStringPrefixRegexp = regexp.MustCompile(`s:(\d+):\\"`)
 
 var serializedStringTerminator = []byte(`\";`)
@@ -104,7 +106,7 @@ func malformedSerializedResumeIndex(linePart []byte, serializedStart int, conten
 	return resumeIndex
 }
 
-func fixLineWithSerializedData(linePart []byte, replacements []*Replacement) (*SerializedReplaceResult, error) {
+func fixLineWithSerializedData(linePart []byte, replacements []*Replacement, allowNestedArray bool) (*SerializedReplaceResult, error) {
 
 	// find starting point in the line
 	// We're not checking if we found the serialized string prefix inside a quote or not.
@@ -201,7 +203,13 @@ func fixLineWithSerializedData(linePart []byte, replacements []*Replacement) (*S
 
 	content := append([]byte{}, linePart[contentStartIndex:contentEndIndex+1]...)
 
-	content = replaceByPart(content, replacements)
+	// WordPress can store a serialized array as a string. Repair the inner
+	// lengths first, limiting the extra pass to one layer of serialization.
+	if allowNestedArray && serializedArrayPrefixRegexp.Match(content) && bytes.HasSuffix(content, []byte("}")) {
+		content = fixLine(content, replacements, false)
+	} else {
+		content = replaceByPart(content, replacements)
+	}
 
 	contentLength := len(unescapeContent(content))
 
