@@ -307,6 +307,19 @@ func TestSerializedReplaceWithCssAndUnrelatedSerializationMarker(t *testing.T) {
 	doMainTest(t, input, expected, mainArgs)
 }
 
+func TestSerializedReplaceWithInternationalizedDomainName(t *testing.T) {
+	mainArgs := []string{
+		"/пример.рф",
+		"/копия.рф",
+		`/\\u043f\\u0440\\u0438\\u043c\\u0435\\u0440.\\u0440\\u0444`,
+		`/\\u043a\\u043e\\u043f\\u0438\\u044f.\\u0440\\u0444`,
+	}
+
+	input := `a:2:{s:3:\"url\";s:26:\"https://пример.рф/\";s:4:\"json\";s:61:\"\"https:\\/\\/\\u043f\\u0440\\u0438\\u043c\\u0435\\u0440.\\u0440\\u0444\"\";}`
+	expected := `a:2:{s:3:\"url\";s:24:\"https://копия.рф/\";s:4:\"json\";s:55:\"\"https:\\/\\/\\u043a\\u043e\\u043f\\u0438\\u044f.\\u0440\\u0444\"\";}`
+	doMainTest(t, input, expected, mainArgs)
+}
+
 func TestInput(t *testing.T) {
 	var tests = []struct {
 		testName string
@@ -331,6 +344,36 @@ func TestInput(t *testing.T) {
 		{
 			testName: "Serialization structure",
 			in:       "a:4:",
+			valid:    false,
+		},
+		{
+			testName: "Internationalized domain name",
+			in:       "пример.рф",
+			valid:    true,
+		},
+		{
+			testName: "Internationalized domain name with combining marks",
+			in:       "उदाहरण.भारत",
+			valid:    true,
+		},
+		{
+			testName: "Internationalized domain name escaped in JSON",
+			in:       `\\u043f\\u0440.\\u0440\\u0444`,
+			valid:    true,
+		},
+		{
+			testName: "JSON escape without the backslash of the dump",
+			in:       `\u043f\u0440.com`,
+			valid:    false,
+		},
+		{
+			testName: "Other escape sequence",
+			in:       `example\\n.com`,
+			valid:    false,
+		},
+		{
+			testName: "Invalid UTF-8",
+			in:       "example\xff.com",
 			valid:    false,
 		},
 	}

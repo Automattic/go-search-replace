@@ -15,7 +15,7 @@ import (
 
 const (
 	badInputRe   = `\w:\d+:`
-	inputRe      = `^[A-Za-z0-9_\-\.:/]+$`
+	inputRe      = `^(?:[\p{L}\p{M}\p{N}_\-\.:/]|\\\\u[0-9A-Fa-f]{4})+$`
 	minInLength  = 4
 	minOutLength = 2
 

@@ -24,6 +24,10 @@ be used in domain names. Since the most common usage for search-replace is
 changing domain names or switching http: to https:, this is an easy way to avoid
 otherwise complex issues.
 
+Internationalized domain names are accepted as UTF-8 and in the form they have
+inside JSON in a dump, where every other character is `\\uXXXX` with both
+backslashes. These are different strings: pass a pair for each form in use.
+
 This tool repairs PHP serialized string (`s:`) lengths in SQL-escaped dump
 bytes. It is not a full PHP serializer/parser and does not repair class-name or
 custom-payload lengths in `O:` or `C:` tokens if replacements affect them. Its
